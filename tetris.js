@@ -19,7 +19,13 @@ const linesEl = document.getElementById('lines');
 const levelEl = document.getElementById('level');
 const startBtn = document.getElementById('startBtn');
 
-let board, current, score, lines, level, timer, gameRunning;
+const NEXT_BLOCK = 20;
+const nextCanvases = [
+  document.getElementById('next0'),
+  document.getElementById('next1'),
+];
+
+let board, current, nextPieces, score, lines, level, timer, gameRunning, animating;
 
 function getSpeed() {
   return Math.max(100, 1000 - (level - 1) * 100);
@@ -76,45 +82,112 @@ function lock() {
       board[ny][current.x + c] = current.color;
     }
   }
-  clearLines();
-  spawn();
+
+  const clearedRows = [];
+  for (let r = 0; r < ROWS; r++) {
+    if (board[r].every(cell => cell !== null)) clearedRows.push(r);
+  }
+
+  if (clearedRows.length > 0) {
+    clearInterval(timer);
+    animateClear(clearedRows);
+  } else {
+    spawn();
+  }
 }
 
-function clearLines() {
-  let cleared = 0;
-  for (let r = ROWS - 1; r >= 0; r--) {
-    if (board[r].every(cell => cell !== null)) {
-      board.splice(r, 1);
-      board.unshift(Array(COLS).fill(null));
-      cleared++;
-      r++;
-    }
-  }
-  if (cleared > 0) {
-    score += cleared * 100;
-    lines += cleared;
-    scoreEl.textContent = score;
-    linesEl.textContent = lines;
+function animateClear(clearedRows) {
+  const DURATION = 300;
+  const start = performance.now();
+  animating = true;
 
-    const newLevel = Math.floor(lines / 4) + 1;
-    if (newLevel !== level) {
-      level = newLevel;
-      levelEl.textContent = level;
-      clearInterval(timer);
-      timer = setInterval(drop, getSpeed());
+  function frame(now) {
+    const t = Math.min((now - start) / DURATION, 1);
+    draw();
+
+    clearedRows.forEach(r => {
+      if (t < 0.45) {
+        ctx.fillStyle = `rgba(255,255,255,${(t / 0.45) * 0.92})`;
+        ctx.fillRect(0, r * BLOCK, canvas.width, BLOCK);
+      } else {
+        const t2 = (t - 0.45) / 0.55;
+        const h = Math.floor(BLOCK * (1 - t2));
+        const yOff = Math.floor((BLOCK - h) / 2);
+        ctx.fillStyle = '#0a0a1a';
+        ctx.fillRect(0, r * BLOCK, canvas.width, BLOCK);
+        if (h > 0) {
+          ctx.fillStyle = `rgba(255,255,255,${1 - t2 * 0.7})`;
+          ctx.fillRect(0, r * BLOCK + yOff, canvas.width, h);
+        }
+      }
+    });
+
+    if (t < 1) {
+      requestAnimationFrame(frame);
+    } else {
+      finishClear(clearedRows);
     }
   }
+
+  requestAnimationFrame(frame);
+}
+
+function finishClear(clearedRows) {
+  const count = clearedRows.length;
+  for (let i = clearedRows.length - 1; i >= 0; i--) {
+    board.splice(clearedRows[i], 1);
+    board.unshift(Array(COLS).fill(null));
+  }
+
+  score += count * 100;
+  lines += count;
+  scoreEl.textContent = score;
+  linesEl.textContent = lines;
+
+  const newLevel = Math.floor(lines / 4) + 1;
+  if (newLevel !== level) {
+    level = newLevel;
+    levelEl.textContent = level;
+  }
+
+  animating = false;
+  spawn();
+  draw();
+  timer = setInterval(drop, getSpeed());
+}
+
+function drawNext() {
+  nextCanvases.forEach((canvas, i) => {
+    const nCtx = canvas.getContext('2d');
+    nCtx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!nextPieces || !nextPieces[i]) return;
+    const piece = nextPieces[i];
+    const offsetX = Math.floor((4 - piece.shape[0].length) / 2);
+    const offsetY = Math.floor((4 - piece.shape.length) / 2);
+    piece.shape.forEach((row, r) => {
+      row.forEach((val, c) => {
+        if (!val) return;
+        nCtx.fillStyle = piece.color;
+        nCtx.fillRect((offsetX + c) * NEXT_BLOCK + 1, (offsetY + r) * NEXT_BLOCK + 1, NEXT_BLOCK - 2, NEXT_BLOCK - 2);
+      });
+    });
+  });
 }
 
 function spawn() {
-  current = randomPiece();
+  current = nextPieces.shift();
+  current.x = Math.floor(COLS / 2) - Math.floor(current.shape[0].length / 2);
+  current.y = 0;
+  nextPieces.push(randomPiece());
   if (!isValid(current.shape, 0, 0)) {
     endGame();
+    return;
   }
+  drawNext();
 }
 
 function hardDrop() {
-  if (!gameRunning) return;
+  if (!gameRunning || animating) return;
   while (isValid(current.shape, 0, 1)) {
     current.y++;
   }
@@ -123,7 +196,7 @@ function hardDrop() {
 }
 
 function drop() {
-  if (!gameRunning) return;
+  if (!gameRunning || animating) return;
   if (isValid(current.shape, 0, 1)) {
     current.y++;
   } else {
@@ -189,8 +262,10 @@ function startGame() {
   linesEl.textContent = '0';
   levelEl.textContent = '1';
   gameRunning = true;
+  animating = false;
   startBtn.textContent = '재시작';
 
+  nextPieces = [randomPiece(), randomPiece()];
   clearInterval(timer);
   spawn();
   draw();
@@ -215,7 +290,7 @@ function endGame() {
 }
 
 document.addEventListener('keydown', (e) => {
-  if (!gameRunning) return;
+  if (!gameRunning || animating) return;
   switch (e.key) {
     case 'ArrowLeft':
       if (isValid(current.shape, -1, 0)) current.x--;
@@ -240,6 +315,9 @@ document.addEventListener('keydown', (e) => {
   draw();
 });
 
-startBtn.addEventListener('click', startGame);
+startBtn.addEventListener('click', () => {
+  startGame();
+  startBtn.blur();
+});
 
 draw();
