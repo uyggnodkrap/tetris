@@ -143,3 +143,111 @@ canvas {
   font-size: 0.75rem;
   color: var(--text);
 }
+
+/* ── 모달 ── */
+.modal-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.75);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+}
+
+.modal-overlay.active {
+  display: flex;
+}
+
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 32px 28px;
+  min-width: 300px;
+  max-width: 420px;
+  width: 90%;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  align-items: center;
+  text-align: center;
+}
+
+.modal-box h2 {
+  color: var(--accent);
+  font-size: 1.4rem;
+  letter-spacing: 0.05em;
+}
+
+.modal-box > p {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+#myRank {
+  color: var(--accent);
+  font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.modal-box input {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 1rem;
+  outline: none;
+}
+
+.modal-box input:focus {
+  border-color: var(--accent);
+}
+
+.modal-box button {
+  width: 100%;
+  padding: 10px;
+  background-color: var(--btn-bg);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+
+.modal-box button:hover {
+  background-color: var(--btn-hover);
+}
+
+/* ── 랭킹 테이블 ── */
+.ranking-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.ranking-table th,
+.ranking-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+}
+
+.ranking-table th {
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ranking-table td {
+  color: var(--text);
+}
+
+.ranking-table .my-row td {
+  color: var(--accent);
+  font-weight: bold;
+}

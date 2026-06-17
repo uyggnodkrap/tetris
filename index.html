@@ -39,6 +39,29 @@
       </div>
     </div>
   </div>
+  <div id="nicknameModal" class="modal-overlay active">
+    <div class="modal-box">
+      <h2>닉네임 입력</h2>
+      <p>게임을 시작하기 전에 닉네임을 입력하세요.</p>
+      <input id="nicknameInput" type="text" maxlength="20" placeholder="닉네임 (최대 20자)" autocomplete="off">
+      <button id="nicknameConfirmBtn">확인</button>
+    </div>
+  </div>
+
+  <div id="rankingModal" class="modal-overlay">
+    <div class="modal-box">
+      <h2>랭킹</h2>
+      <p id="myRank"></p>
+      <table class="ranking-table">
+        <thead>
+          <tr><th>순위</th><th>닉네임</th><th>라인</th><th>시간</th></tr>
+        </thead>
+        <tbody id="rankingBody"></tbody>
+      </table>
+      <button id="rankingCloseBtn">닫기</button>
+    </div>
+  </div>
+
   <script src="tetris.js"></script>
 </body>
 </html>

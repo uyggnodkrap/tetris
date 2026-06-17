@@ -26,6 +26,8 @@ const nextCanvases = [
 ];
 
 let board, current, nextPieces, score, lines, level, timer, gameRunning, animating;
+let nickname = null;
+let gameStartTime = null;
 
 function getSpeed() {
   return Math.max(100, 1000 - (level - 1) * 100);
@@ -254,6 +256,7 @@ function drawGrid() {
 }
 
 function startGame() {
+  gameStartTime = Date.now();
   board = initBoard();
   score = 0;
   lines = 0;
@@ -287,6 +290,8 @@ function endGame() {
   ctx.fillText(`점수: ${score}`, canvas.width / 2, canvas.height / 2 + 16);
 
   startBtn.textContent = '다시 시작';
+
+  submitScore();
 }
 
 document.addEventListener('keydown', (e) => {
@@ -316,8 +321,66 @@ document.addEventListener('keydown', (e) => {
 });
 
 startBtn.addEventListener('click', () => {
+  if (!nickname) {
+    showNicknameModal();
+  } else {
+    startGame();
+    startBtn.blur();
+  }
+});
+
+function showNicknameModal() {
+  document.getElementById('nicknameModal').classList.add('active');
+  document.getElementById('nicknameInput').focus();
+}
+
+function confirmNickname() {
+  const val = document.getElementById('nicknameInput').value.trim();
+  if (!val) return;
+  nickname = val;
+  document.getElementById('nicknameModal').classList.remove('active');
   startGame();
   startBtn.blur();
+}
+
+async function submitScore() {
+  const playTimeSec = gameStartTime
+    ? Math.round((Date.now() - gameStartTime) / 100) / 10
+    : 0;
+  try {
+    await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nickname, lines, play_time: playTimeSec }),
+    });
+    const params = new URLSearchParams({ nickname, lines, play_time: playTimeSec });
+    const res = await fetch(`/api/rankings?${params}`);
+    const data = await res.json();
+    showRankings(data);
+  } catch (err) {
+    console.error('Ranking error:', err);
+  }
+}
+
+function showRankings(data) {
+  document.getElementById('myRank').textContent = `내 순위: ${data.rank}위`;
+  const tbody = document.getElementById('rankingBody');
+  tbody.innerHTML = '';
+  data.top5.forEach((entry, i) => {
+    const tr = document.createElement('tr');
+    if (entry.nickname === nickname && entry.lines === lines) tr.classList.add('my-row');
+    tr.innerHTML = `<td>${i + 1}</td><td>${entry.nickname}</td><td>${entry.lines}</td><td>${entry.play_time}s</td>`;
+    tbody.appendChild(tr);
+  });
+  document.getElementById('rankingModal').classList.add('active');
+}
+
+document.getElementById('nicknameConfirmBtn').addEventListener('click', confirmNickname);
+document.getElementById('nicknameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmNickname();
+});
+document.getElementById('rankingCloseBtn').addEventListener('click', () => {
+  document.getElementById('rankingModal').classList.remove('active');
 });
 
 draw();
